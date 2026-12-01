@@ -589,9 +589,10 @@
         }
 
         try {
-            const resp = await fetch(`/ api / v1 / odemeler / ${ id } `, {
+            const resp = await fetch(`/api/v1/odemeler/${id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
                 body: JSON.stringify(payload)
             });
             
@@ -599,7 +600,7 @@
                 const o = allOdemeler.find(x => x.Odeme_ID === id);
                 if (o) {
                     o[field] = value ? parseInt(value) : null;
-                    const row = document.getElementById(`row - ${ id } `);
+                    const row = document.getElementById(`row-${id}`);
                     if (row) {
                         if (field === 'Kategori_ID') {
                             if (!value) row.classList.add('row-uncategorized');
