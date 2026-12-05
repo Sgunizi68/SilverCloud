@@ -631,6 +631,7 @@ class Calisan(db.Model):
     Sigorta_Giris = Column(Date, nullable=True)
     Sigorta_Cikis = Column(Date, nullable=True)
     Cihaz_Kaydi = Column("Cihaz_Kaydı", String(50), nullable=True)
+    Calisan_Tipi = Column(Enum("Normal", "Öğrenci", name="calisan_tipi_enum"), nullable=False, default="Normal")
     Aktif_Pasif = Column(Boolean, default=True, index=True)
     Sube_ID = Column(Integer, ForeignKey("Sube.Sube_ID"), nullable=False, index=True)
 

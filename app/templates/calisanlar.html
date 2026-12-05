@@ -399,6 +399,7 @@
                     <th style="width: 130px;">SİGORTA GİRİŞ</th>
                     <th style="width: 130px;">SİGORTA ÇIKIŞ</th>
                     <th style="width: 130px;">CİHAZ KAYDI</th>
+                    <th style="width: 110px; text-align: center;">ÇALIŞAN TİPİ</th>
                     <th style="width: 100px; text-align: center;">DURUM</th>
                     <th style="width: {% if can_edit and can_delete_cihaz %}110px{% else %}90px{% endif %}; text-align: center;">İŞLEMLER</th>
                 </tr>
@@ -419,6 +420,13 @@
                     <td style="color: #64748b;">{{ calisan.Sigorta_Cikis if calisan.Sigorta_Cikis != '2099-01-01' else
                         '-' }}</td>
                     <td style="color: #475569; font-weight: 500;" id="cihaz-val-{{ calisan.TC_No }}">{{ calisan.Cihaz_Kaydi or '-' }}</td>
+                    <td style="text-align: center;">
+                        {% if calisan.Calisan_Tipi == 'Öğrenci' %}
+                        <span class="status-badge" style="background: #e0e7ff; color: #4338ca;">Öğrenci</span>
+                        {% else %}
+                        <span class="status-badge" style="background: #f1f5f9; color: #475569;">Normal</span>
+                        {% endif %}
+                    </td>
                     <td style="text-align: center;">
                         {% if calisan.Aktif_Pasif %}
                         <span class="status-badge active"><i class="fas fa-check-circle"></i> Aktif</span>
@@ -451,7 +459,7 @@
                 </tr>
                 {% else %}
                 <tr class="no-data-row">
-                    <td colspan="{% if can_view_salary %}8{% else %}7{% endif %}"
+                    <td colspan="{% if can_view_salary %}9{% else %}8{% endif %}"
                         style="text-align: center; padding: 40px; color: #94a3b8;">
                         <i class="fas fa-users-slash"
                             style="font-size: 32px; display: block; margin-bottom: 12px; opacity: 0.5;"></i>
@@ -553,9 +561,18 @@
                         <input type="date" name="Sigorta_Cikis">
                     </div>
                 </div>
-                <div class="form-group">
-                    <label>Cihaz Kaydı</label>
-                    <input type="text" name="Cihaz_Kaydi" maxlength="50" placeholder="Örn: Cihaz / PDKS ID">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label>Cihaz Kaydı</label>
+                        <input type="text" name="Cihaz_Kaydi" maxlength="50" placeholder="Örn: Cihaz / PDKS ID">
+                    </div>
+                    <div class="form-group">
+                        <label>Çalışan Tipi</label>
+                        <select name="Calisan_Tipi" required>
+                            <option value="Normal" selected>Normal</option>
+                            <option value="Öğrenci">Öğrenci</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>
@@ -606,9 +623,18 @@
                         <input type="date" name="Sigorta_Cikis" value="${calisan.Sigorta_Cikis === '2099-01-01' ? '' : calisan.Sigorta_Cikis}">
                     </div>
                 </div>
-                <div class="form-group">
-                    <label>Cihaz Kaydı</label>
-                    <input type="text" name="Cihaz_Kaydi" maxlength="50" value="${calisan.Cihaz_Kaydi || ''}" placeholder="Örn: Cihaz / PDKS ID">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label>Cihaz Kaydı</label>
+                        <input type="text" name="Cihaz_Kaydi" maxlength="50" value="${calisan.Cihaz_Kaydi || ''}" placeholder="Örn: Cihaz / PDKS ID">
+                    </div>
+                    <div class="form-group">
+                        <label>Çalışan Tipi</label>
+                        <select name="Calisan_Tipi" required>
+                            <option value="Normal" ${(calisan.Calisan_Tipi || 'Normal') === 'Normal' ? 'selected' : ''}>Normal</option>
+                            <option value="Öğrenci" ${calisan.Calisan_Tipi === 'Öğrenci' ? 'selected' : ''}>Öğrenci</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>
@@ -868,7 +894,7 @@
 
         const headers = ['TC NO', 'ADI SOYADI'];
         if (canViewSalary) headers.push('NET MAAŞ');
-        headers.push('SİGORTA GİRİŞ', 'SİGORTA ÇIKIŞ', 'CİHAZ KAYDI', 'DURUM');
+        headers.push('SİGORTA GİRİŞ', 'SİGORTA ÇIKIŞ', 'CİHAZ KAYDI', 'ÇALIŞAN TİPİ', 'DURUM');
 
         const sheetData = [
             ['ÇALIŞAN YÖNETİMİ RAPORU'],
@@ -896,6 +922,7 @@
                 c.Sigorta_Giris || '',
                 c.Sigorta_Cikis !== '2099-01-01' ? (c.Sigorta_Cikis || '') : '',
                 c.Cihaz_Kaydi || '',
+                c.Calisan_Tipi || 'Normal',
                 c.Aktif_Pasif ? 'Aktif' : 'Pasif'
             );
             sheetData.push(row);

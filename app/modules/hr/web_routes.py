@@ -69,6 +69,7 @@ def calisanlar():
             "Sigorta_Giris": c.Sigorta_Giris.isoformat() if c.Sigorta_Giris else "",
             "Sigorta_Cikis": c.Sigorta_Cikis.isoformat() if c.Sigorta_Cikis else "2099-01-01",
             "Cihaz_Kaydi": c.Cihaz_Kaydi or "",
+            "Calisan_Tipi": getattr(c, "Calisan_Tipi", "Normal") or "Normal",
             "Aktif_Pasif": c.Aktif_Pasif,
             "Sube_ID": c.Sube_ID
         })

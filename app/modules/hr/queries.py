@@ -69,6 +69,7 @@ def create_calisan(
     sigorta_giris: Optional[date] = None,
     sigorta_cikis: Optional[date] = None,
     cihaz_kaydi: Optional[str] = None,
+    calisan_tipi: str = "Normal",
     aktif_pasif: bool = True
 ) -> Calisan:
     """Create a new employee or update existing record on re-hire."""
@@ -113,6 +114,8 @@ def create_calisan(
             existing.Sigorta_Cikis = None
         if cihaz_kaydi is not None:
             existing.Cihaz_Kaydi = cihaz_kaydi
+        if calisan_tipi is not None:
+            existing.Calisan_Tipi = calisan_tipi
         existing.Aktif_Pasif = aktif_pasif
         
         db.commit()
@@ -130,6 +133,7 @@ def create_calisan(
         Sigorta_Giris=sigorta_giris_dt,
         Sigorta_Cikis=sigorta_cikis_dt,
         Cihaz_Kaydi=cihaz_kaydi,
+        Calisan_Tipi=calisan_tipi or "Normal",
         Aktif_Pasif=aktif_pasif
     )
     db.add(new_calisan)
@@ -149,6 +153,7 @@ def update_calisan(
     sigorta_giris: Optional[date] = None,
     sigorta_cikis: Optional[date] = None,
     cihaz_kaydi: Optional[str] = None,
+    calisan_tipi: Optional[str] = None,
     aktif_pasif: Optional[bool] = None,
     sube_id: Optional[int] = None
 ) -> Optional[Calisan]:
@@ -193,6 +198,8 @@ def update_calisan(
         calisan.Sigorta_Cikis = sigorta_cikis
     if cihaz_kaydi is not None:
         calisan.Cihaz_Kaydi = cihaz_kaydi if cihaz_kaydi != "" else None
+    if calisan_tipi is not None and calisan_tipi != "":
+        calisan.Calisan_Tipi = calisan_tipi
     if aktif_pasif is not None:
         calisan.Aktif_Pasif = aktif_pasif
     

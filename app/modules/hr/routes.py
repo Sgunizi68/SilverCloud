@@ -53,6 +53,7 @@ def list_calisanlar():
                 "Sigorta_Giris": c.Sigorta_Giris.isoformat() if c.Sigorta_Giris else None,
                 "Sigorta_Cikis": c.Sigorta_Cikis.isoformat() if c.Sigorta_Cikis else None,
                 "Cihaz_Kaydi": c.Cihaz_Kaydi,
+                "Calisan_Tipi": getattr(c, "Calisan_Tipi", "Normal") or "Normal",
                 "Aktif_Pasif": c.Aktif_Pasif,
                 "Sube_ID": c.Sube_ID,
             }
@@ -86,6 +87,7 @@ def get_calisan(tc_no):
             "Sigorta_Giris": calisan.Sigorta_Giris.isoformat() if calisan.Sigorta_Giris else None,
             "Sigorta_Cikis": calisan.Sigorta_Cikis.isoformat() if calisan.Sigorta_Cikis else None,
             "Cihaz_Kaydi": calisan.Cihaz_Kaydi,
+            "Calisan_Tipi": getattr(calisan, "Calisan_Tipi", "Normal") or "Normal",
             "Aktif_Pasif": calisan.Aktif_Pasif,
             "Sube_ID": calisan.Sube_ID,
         }
@@ -117,6 +119,7 @@ def create_calisan():
             sigorta_giris=data.get("Sigorta_Giris"),
             sigorta_cikis=data.get("Sigorta_Cikis"),
             cihaz_kaydi=data.get("Cihaz_Kaydi"),
+            calisan_tipi=data.get("Calisan_Tipi", "Normal"),
             aktif_pasif=data.get("Aktif_Pasif", True)
         )
         db.close()
@@ -131,6 +134,7 @@ def create_calisan():
             "Sigorta_Giris": new_calisan.Sigorta_Giris.isoformat() if new_calisan.Sigorta_Giris else None,
             "Sigorta_Cikis": new_calisan.Sigorta_Cikis.isoformat() if new_calisan.Sigorta_Cikis else None,
             "Cihaz_Kaydi": new_calisan.Cihaz_Kaydi,
+            "Calisan_Tipi": getattr(new_calisan, "Calisan_Tipi", "Normal") or "Normal",
             "Aktif_Pasif": new_calisan.Aktif_Pasif,
             "Sube_ID": new_calisan.Sube_ID,
         }
@@ -159,6 +163,7 @@ def update_calisan(tc_no):
             sigorta_giris=data.get("Sigorta_Giris"),
             sigorta_cikis=data.get("Sigorta_Cikis"),
             cihaz_kaydi=data.get("Cihaz_Kaydi"),
+            calisan_tipi=data.get("Calisan_Tipi"),
             aktif_pasif=data.get("Aktif_Pasif"),
             sube_id=data.get("Sube_ID")
         )
@@ -177,6 +182,7 @@ def update_calisan(tc_no):
             "Sigorta_Giris": updated_calisan.Sigorta_Giris.isoformat() if updated_calisan.Sigorta_Giris else None,
             "Sigorta_Cikis": updated_calisan.Sigorta_Cikis.isoformat() if updated_calisan.Sigorta_Cikis else None,
             "Cihaz_Kaydi": updated_calisan.Cihaz_Kaydi,
+            "Calisan_Tipi": getattr(updated_calisan, "Calisan_Tipi", "Normal") or "Normal",
             "Aktif_Pasif": updated_calisan.Aktif_Pasif,
             "Sube_ID": updated_calisan.Sube_ID,
         }
