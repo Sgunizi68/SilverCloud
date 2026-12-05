@@ -359,7 +359,8 @@
             <button class="icon-btn" title="Excel İndir" onclick="exportExcel()">
                 <i class="fas fa-file-excel" style="color: #10b981;"></i>
             </button>
-            <button class="icon-btn" data-permission="Mail Gönder" title="Mail Gönder" onclick="openReportMailModal({ title: 'Puantaj Girişi', filename: 'Puantaj_{{ donem }}.xlsx', tableId: 'puantaj-table' })">
+            <button class="icon-btn" data-permission="Mail Gönder" title="Mail Gönder"
+                onclick="openReportMailModal({ title: 'Puantaj Girişi', filename: 'Puantaj_{{ donem }}.xlsx', tableId: 'puantaj-table' })">
                 <i class="fas fa-envelope" style="color: #3b82f6;"></i>
             </button>
             <label style="font-size: 12px; font-weight: 600; color: #64748b;">Dönem:</label>
@@ -395,7 +396,9 @@
             <tbody>
                 {% for emp in employees %}
                 <tr>
-                    <td class="emp-cell">{{ emp.Adi }} {{ emp.Soyadi }}</td>
+                    <td class="emp-cell">{{ emp.Adi }} {{ emp.Soyadi }}{% if emp.Calisan_Tipi == 'Öğrenci' %} <i
+                            class="fas fa-user-graduate" title="Öğrenci"
+                            style="color: #6366f1; margin-left: 5px;"></i>{% endif %}</td>
                     {% for d in range(1, num_days + 1) %}
                     {% set tc = emp.TC_No %}
                     {# Attendance data comes from JS for dynamic updates #}
@@ -543,17 +546,18 @@
         }
 
         // Rule: If user is not admin, check specific restrictions
-        const isAdmin = {{ is_admin | tojson }};
-        if (!isAdmin) {
-            // Rule 1: No future date entry for the current period
-            if (IS_CURRENT && day > TODAY_DAY) return true;
+        const isAdmin = {{ is_admin | tojson
+    }};
+    if (!isAdmin) {
+        // Rule 1: No future date entry for the current period
+        if (IS_CURRENT && day > TODAY_DAY) return true;
 
-            // Rule 2: After Çıkış seçim entered in grid, subsequent days are locked
-            const cd = cikisDayFor[tc];
-            if (cd !== null && cd !== undefined && day > cd) return true;
-        }
+        // Rule 2: After Çıkış seçim entered in grid, subsequent days are locked
+        const cd = cikisDayFor[tc];
+        if (cd !== null && cd !== undefined && day > cd) return true;
+    }
 
-        return false;
+    return false;
     }
 
     function renderCell(tc, day, rec) {
@@ -620,10 +624,10 @@
         // Position popup near click
         const rect = event.currentTarget.getBoundingClientRect();
         popup.style.display = 'block';
-        
+
         const pw = popup.offsetWidth || 200;
         const ph = popup.offsetHeight || 300;
-        
+
         let left = rect.left;
         let top = rect.bottom + 4;
 
@@ -631,7 +635,7 @@
         if (top + ph > window.innerHeight) {
             // Try opening above the cell
             top = rect.top - ph - 4;
-            
+
             // If it now overflows the top, align to top of viewport with margin
             if (top < 8) {
                 top = 8;
@@ -642,7 +646,7 @@
         if (left + pw > window.innerWidth) {
             left = window.innerWidth - pw - 8;
         }
-        
+
         // Ensure left is at least 8px
         if (left < 8) left = 8;
 

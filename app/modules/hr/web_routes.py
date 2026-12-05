@@ -334,12 +334,15 @@ def puantaj_girisi():
             "TC_No":         tc,
             "Adi":           emp.Adi,
             "Soyadi":        emp.Soyadi,
+            "Calisan_Tipi":  getattr(emp, "Calisan_Tipi", "Normal") or "Normal",
             "Aktif_Pasif":   emp.Aktif_Pasif,
             "Sigorta_Giris": emp.Sigorta_Giris.isoformat() if emp.Sigorta_Giris else None,
             "Sigorta_Cikis": emp.Sigorta_Cikis.isoformat() if emp.Sigorta_Cikis else None,
             "Total":         round(total, 2),
             "Cikis_Day":     cikis_day,  # day number when Çıkış was entered (or None)
         })
+
+    employees.sort(key=lambda e: 1 if e["Calisan_Tipi"] == "Öğrenci" else 0)
 
     # ── Donem dropdown options ─────────────────────────────────────────────
     ay_adlari = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
@@ -1057,12 +1060,15 @@ def vardiya_plan_girisi():
             "TC_No":         tc,
             "Adi":           emp.Adi,
             "Soyadi":        emp.Soyadi,
+            "Calisan_Tipi":  getattr(emp, "Calisan_Tipi", "Normal") or "Normal",
             "Aktif_Pasif":   emp.Aktif_Pasif,
             "Sigorta_Giris": emp.Sigorta_Giris.isoformat() if emp.Sigorta_Giris else None,
             "Sigorta_Cikis": emp.Sigorta_Cikis.isoformat() if emp.Sigorta_Cikis else None,
             "Total":         round(total, 2),
             "Cikis_Day":     cikis_day,
         })
+
+    employees.sort(key=lambda e: 1 if e["Calisan_Tipi"] == "Öğrenci" else 0)
 
     # Donem dropdown options
     ay_adlari = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
