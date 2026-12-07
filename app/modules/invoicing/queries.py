@@ -2959,15 +2959,34 @@ def get_vps_dashboard_data(db, sube_id, donem):
     ).all()
     extra_map = {e.Tarih: e.Tabak_Sayisi for e in extras}
     
+    calisan_tip_map = {
+        c.TC_No: (getattr(c, "Calisan_Tipi", "Normal") or "Normal")
+        for c in calisanlar
+    }
+
     # 2. Daily Processing
     calisan_counts = []
+    normal_calisan_counts = []
+    ogrenci_calisan_counts = []
+
     aktif_counts = []
+    normal_aktif_counts = []
+    ogrenci_aktif_counts = []
+
     izinli_counts = []
+    normal_izinli_counts = []
+    ogrenci_izinli_counts = []
+
     puantaj_gunu_values = []
+    normal_puantaj_gunu_values = []
+    ogrenci_puantaj_gunu_values = []
+
     tabak_counts = []
     vps_values = []
     
     score_data_map = {s.Secim_ID: [0] * effective_days for s in secimler}
+    score_normal_map = {s.Secim_ID: [0] * effective_days for s in secimler}
+    score_ogrenci_map = {s.Secim_ID: [0] * effective_days for s in secimler}
     
     for i, d in enumerate(dates):
         # Daily Puantaj Processing
@@ -2975,34 +2994,74 @@ def get_vps_dashboard_data(db, sube_id, donem):
         cikis_tcs_today = {p.TC_No for p in day_puantaj if p.Secim_ID == 5}
 
         # Çalışan Sayısı ('Çıkış' olan günde veya Sigorta_Cikis tarihinde kişi sayılmaz)
-        day_calisan_count = sum(
-            1 for c in calisanlar 
-            if c.Sigorta_Giris <= d 
+        active_day_calisanlar = [
+            c for c in calisanlar
+            if c.Sigorta_Giris <= d
             and (c.Sigorta_Cikis == None or c.Sigorta_Cikis > d)
             and (c.TC_No not in cikis_tcs_today)
-        )
+        ]
+        day_normal_calisan = sum(1 for c in active_day_calisanlar if calisan_tip_map.get(c.TC_No) != 'Öğrenci')
+        day_ogrenci_calisan = sum(1 for c in active_day_calisanlar if calisan_tip_map.get(c.TC_No) == 'Öğrenci')
+        day_calisan_count = day_normal_calisan + day_ogrenci_calisan
+
         calisan_counts.append(day_calisan_count)
+        normal_calisan_counts.append(day_normal_calisan)
+        ogrenci_calisan_counts.append(day_ogrenci_calisan)
         
         day_aktif = 0
+        day_normal_aktif = 0
+        day_ogrenci_aktif = 0
+
         day_izinli = 0
+        day_normal_izinli = 0
+        day_ogrenci_izinli = 0
+
         day_puantaj_gunu = Decimal('0.0')
+        day_normal_puantaj_gunu = Decimal('0.0')
+        day_ogrenci_puantaj_gunu = Decimal('0.0')
         
         for p in day_puantaj:
             s = secim_map.get(p.Secim_ID)
             if s:
+                is_ogrenci = (calisan_tip_map.get(p.TC_No) == 'Öğrenci')
                 if 'Çalışma' in s.Secim:
                     day_aktif += 1
+                    if is_ogrenci:
+                        day_ogrenci_aktif += 1
+                    else:
+                        day_normal_aktif += 1
                 if s.Secim == 'Haftalık İzninde Çalışma' or s.Secim_ID == 9:
                     day_izinli += 1
+                    if is_ogrenci:
+                        day_ogrenci_izinli += 1
+                    else:
+                        day_normal_izinli += 1
                 
-                day_puantaj_gunu += Decimal(str(s.Degeri))
+                val = Decimal(str(s.Degeri))
+                day_puantaj_gunu += val
+                if is_ogrenci:
+                    day_ogrenci_puantaj_gunu += val
+                else:
+                    day_normal_puantaj_gunu += val
                 
                 if s.Secim_ID in score_data_map:
                     score_data_map[s.Secim_ID][i] += 1
+                    if is_ogrenci:
+                        score_ogrenci_map[s.Secim_ID][i] += 1
+                    else:
+                        score_normal_map[s.Secim_ID][i] += 1
         
         aktif_counts.append(day_aktif)
+        normal_aktif_counts.append(day_normal_aktif)
+        ogrenci_aktif_counts.append(day_ogrenci_aktif)
+
         izinli_counts.append(day_izinli)
+        normal_izinli_counts.append(day_normal_izinli)
+        ogrenci_izinli_counts.append(day_ogrenci_izinli)
+
         puantaj_gunu_values.append(float(day_puantaj_gunu))
+        normal_puantaj_gunu_values.append(float(day_normal_puantaj_gunu))
+        ogrenci_puantaj_gunu_values.append(float(day_ogrenci_puantaj_gunu))
         
         tabak = extra_map.get(d, 0)
         tabak_counts.append(tabak)
@@ -3017,21 +3076,61 @@ def get_vps_dashboard_data(db, sube_id, donem):
     
     stats = {
         'calisan_ort': round(total_calisan / divisor_days, 1) if effective_days > 0 else 0.0,
+        'calisan_ort_normal': round(sum(normal_calisan_counts) / divisor_days, 1) if effective_days > 0 else 0.0,
+        'calisan_ort_ogrenci': round(sum(ogrenci_calisan_counts) / divisor_days, 1) if effective_days > 0 else 0.0,
         'aktif_ort': round(sum(aktif_counts) / divisor_days, 1) if effective_days > 0 else 0.0,
+        'aktif_ort_normal': round(sum(normal_aktif_counts) / divisor_days, 1) if effective_days > 0 else 0.0,
+        'aktif_ort_ogrenci': round(sum(ogrenci_aktif_counts) / divisor_days, 1) if effective_days > 0 else 0.0,
         'izinli_ort': round(sum(izinli_counts) / divisor_days, 1) if effective_days > 0 else 0.0,
+        'izinli_ort_normal': round(sum(normal_izinli_counts) / divisor_days, 1) if effective_days > 0 else 0.0,
+        'izinli_ort_ogrenci': round(sum(ogrenci_izinli_counts) / divisor_days, 1) if effective_days > 0 else 0.0,
         'ise_giren': sum(1 for c in calisanlar if c.Sigorta_Giris >= first_day_dt and c.Sigorta_Giris <= last_day_dt),
+        'ise_giren_normal': sum(1 for c in calisanlar if c.Sigorta_Giris >= first_day_dt and c.Sigorta_Giris <= last_day_dt and calisan_tip_map.get(c.TC_No) != 'Öğrenci'),
+        'ise_giren_ogrenci': sum(1 for c in calisanlar if c.Sigorta_Giris >= first_day_dt and c.Sigorta_Giris <= last_day_dt and calisan_tip_map.get(c.TC_No) == 'Öğrenci'),
         'isten_cikan': sum(1 for c in calisanlar if c.Sigorta_Cikis and c.Sigorta_Cikis >= first_day_dt and c.Sigorta_Cikis <= last_day_dt),
+        'isten_cikan_normal': sum(1 for c in calisanlar if c.Sigorta_Cikis and c.Sigorta_Cikis >= first_day_dt and c.Sigorta_Cikis <= last_day_dt and calisan_tip_map.get(c.TC_No) != 'Öğrenci'),
+        'isten_cikan_ogrenci': sum(1 for c in calisanlar if c.Sigorta_Cikis and c.Sigorta_Cikis >= first_day_dt and c.Sigorta_Cikis <= last_day_dt and calisan_tip_map.get(c.TC_No) == 'Öğrenci'),
         'total_tabak': total_tabak,
         'total_puantaj_gunu': round(float(sum(puantaj_gunu_values)), 1),
+        'total_puantaj_gunu_normal': round(float(sum(normal_puantaj_gunu_values)), 1),
+        'total_puantaj_gunu_ogrenci': round(float(sum(ogrenci_puantaj_gunu_values)), 1),
         'total_vps': round(total_tabak / total_calisan, 2) if total_calisan > 0 else 0.0
     }
     
     # 4. Final Data Structure
     main_rows = [
-        {'label': 'Çalışan Ortalaması', 'data_points': calisan_counts, 'total': stats['calisan_ort'], 'color': 'from-blue-500 to-blue-600', 'icon': 'users', 'avg': stats['calisan_ort']},
-        {'label': 'Aktif Çalışan Ortalaması', 'data_points': aktif_counts, 'total': stats['aktif_ort'], 'color': 'from-green-500 to-green-600', 'icon': 'activity', 'avg': stats['aktif_ort']},
-        {'label': 'İzinli Çalışan Ortalaması', 'data_points': izinli_counts, 'total': stats['izinli_ort'], 'color': 'from-yellow-500 to-yellow-600', 'icon': 'clock', 'avg': stats['izinli_ort']},
-        {'label': 'Puantaj Günü', 'data_points': puantaj_gunu_values, 'total': stats['total_puantaj_gunu'], 'color': 'from-purple-500 to-purple-600', 'icon': 'calendar'},
+        {
+            'label': 'Çalışan Ortalaması', 'data_points': calisan_counts, 'total': stats['calisan_ort'],
+            'color': 'from-blue-500 to-blue-600', 'icon': 'users', 'avg': stats['calisan_ort'],
+            'sub_rows': [
+                {'label': 'Normal', 'data_points': normal_calisan_counts, 'total': stats['calisan_ort_normal']},
+                {'label': 'Öğrenci', 'data_points': ogrenci_calisan_counts, 'total': stats['calisan_ort_ogrenci']}
+            ]
+        },
+        {
+            'label': 'Aktif Çalışan Ortalaması', 'data_points': aktif_counts, 'total': stats['aktif_ort'],
+            'color': 'from-green-500 to-green-600', 'icon': 'activity', 'avg': stats['aktif_ort'],
+            'sub_rows': [
+                {'label': 'Normal', 'data_points': normal_aktif_counts, 'total': stats['aktif_ort_normal']},
+                {'label': 'Öğrenci', 'data_points': ogrenci_aktif_counts, 'total': stats['aktif_ort_ogrenci']}
+            ]
+        },
+        {
+            'label': 'İzinli Çalışan Ortalaması', 'data_points': izinli_counts, 'total': stats['izinli_ort'],
+            'color': 'from-yellow-500 to-yellow-600', 'icon': 'clock', 'avg': stats['izinli_ort'],
+            'sub_rows': [
+                {'label': 'Normal', 'data_points': normal_izinli_counts, 'total': stats['izinli_ort_normal']},
+                {'label': 'Öğrenci', 'data_points': ogrenci_izinli_counts, 'total': stats['izinli_ort_ogrenci']}
+            ]
+        },
+        {
+            'label': 'Puantaj Günü', 'data_points': puantaj_gunu_values, 'total': stats['total_puantaj_gunu'],
+            'color': 'from-purple-500 to-purple-600', 'icon': 'calendar',
+            'sub_rows': [
+                {'label': 'Normal', 'data_points': normal_puantaj_gunu_values, 'total': stats['total_puantaj_gunu_normal']},
+                {'label': 'Öğrenci', 'data_points': ogrenci_puantaj_gunu_values, 'total': stats['total_puantaj_gunu_ogrenci']}
+            ]
+        },
         {'label': 'Tabak Sayısı', 'data_points': tabak_counts, 'total': stats['total_tabak'], 'color': 'from-orange-500 to-orange-600', 'icon': 'target'},
         {'label': 'VPS', 'data_points': vps_values, 'total': stats['total_vps'], 'color': 'from-indigo-500 to-indigo-600', 'icon': 'bar-chart-3'}
     ]
@@ -3043,6 +3142,8 @@ def get_vps_dashboard_data(db, sube_id, donem):
             'multiplier': f"{s.Degeri:g}x",
             'counts': score_data_map[s.Secim_ID],
             'total': sum(score_data_map[s.Secim_ID]),
+            'normal_total': sum(score_normal_map[s.Secim_ID]),
+            'ogrenci_total': sum(score_ogrenci_map[s.Secim_ID]),
             'color': s.Renk_Kodu
         })
         

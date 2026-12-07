@@ -566,6 +566,7 @@
                     <div class="stat-info">
                         <span class="stat-label">Çalışan Ortalaması</span>
                         <span class="stat-value">{{ dashboard_data.stats.calisan_ort }}</span>
+                        <span style="font-size: 0.7rem; color: #64748b; font-weight: 600;">Normal: {{ dashboard_data.stats.calisan_ort_normal }} | Öğrenci: {{ dashboard_data.stats.calisan_ort_ogrenci }}</span>
                     </div>
                 </div>
                 <div class="stat-card">
@@ -573,6 +574,7 @@
                     <div class="stat-info">
                         <span class="stat-label">Aktif Çalışan Ort.</span>
                         <span class="stat-value">{{ dashboard_data.stats.aktif_ort }}</span>
+                        <span style="font-size: 0.7rem; color: #64748b; font-weight: 600;">Normal: {{ dashboard_data.stats.aktif_ort_normal }} | Öğrenci: {{ dashboard_data.stats.aktif_ort_ogrenci }}</span>
                     </div>
                 </div>
                 <div class="stat-card">
@@ -580,6 +582,7 @@
                     <div class="stat-info">
                         <span class="stat-label">İşe Giren</span>
                         <span class="stat-value">{{ dashboard_data.stats.ise_giren }}</span>
+                        <span style="font-size: 0.7rem; color: #64748b; font-weight: 600;">Normal: {{ dashboard_data.stats.ise_giren_normal }} | Öğrenci: {{ dashboard_data.stats.ise_giren_ogrenci }}</span>
                     </div>
                 </div>
                 <div class="stat-card">
@@ -587,6 +590,7 @@
                     <div class="stat-info">
                         <span class="stat-label">İşten Çıkan</span>
                         <span class="stat-value">{{ dashboard_data.stats.isten_cikan }}</span>
+                        <span style="font-size: 0.7rem; color: #64748b; font-weight: 600;">Normal: {{ dashboard_data.stats.isten_cikan_normal }} | Öğrenci: {{ dashboard_data.stats.isten_cikan_ogrenci }}</span>
                     </div>
                 </div>
             </div>
@@ -640,6 +644,27 @@
                                     <div class="total-box">{{ row.total }}</div>
                                 </td>
                             </tr>
+                            {% if row.sub_rows %}
+                            {% for sub in row.sub_rows %}
+                            <tr style="background: #f8fafc;">
+                                <td class="sticky-col" style="background: #f8fafc; padding-left: 2.2rem;">
+                                    <div style="font-weight: 600; color: {{ '#4338ca' if sub.label == 'Öğrenci' else '#475569' }}; font-size: 0.7rem;">
+                                        {% if sub.label == 'Öğrenci' %}<i class="fas fa-user-graduate" style="margin-right: 4px;"></i>{% else %}↳ {% endif %}{{ sub.label }}
+                                    </div>
+                                </td>
+                                {% for val in sub.data_points %}
+                                {% set is_weekend = ((dashboard_data.year, dashboard_data.month, loop.index) |
+                                date_day_of_week) in [0, 6] %}
+                                <td class="{{ 'weekend-cell' if is_weekend else '' }}" style="background: #f8fafc;">
+                                    <div style="font-size: 0.7rem; color: #64748b;">{{ val }}</div>
+                                </td>
+                                {% endfor %}
+                                <td class="total-col" style="background: #f8fafc;">
+                                    <div style="font-size: 0.75rem; font-weight: 700; color: {{ '#4338ca' if sub.label == 'Öğrenci' else '#475569' }};">{{ sub.total }}</div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% endif %}
                             {% endfor %}
 
                             <!-- Separator -->
@@ -684,6 +709,9 @@
                                 {% endfor %}
                                 <td class="total-col">
                                     <div style="font-weight: 800; color: #475569;">{{ row.total }}</div>
+                                    {% if row.total > 0 %}
+                                    <div style="font-size: 0.62rem; color: #64748b; font-weight: 600; white-space: nowrap;">N: {{ row.normal_total }} | Ö: {{ row.ogrenci_total }}</div>
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% endfor %}
