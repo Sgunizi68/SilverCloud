@@ -626,12 +626,15 @@ def puantaj_kontrol():
             "TC_No": emp.TC_No,
             "Adi": emp.Adi,
             "Soyadi": emp.Soyadi,
+            "Calisan_Tipi": getattr(emp, "Calisan_Tipi", "Normal") or "Normal",
             "Aktif_Pasif": emp.Aktif_Pasif,
             "Sigorta_Giris": emp.Sigorta_Giris.isoformat() if emp.Sigorta_Giris else None,
             "Sigorta_Cikis": emp.Sigorta_Cikis.isoformat() if emp.Sigorta_Cikis else None,
         }
         for emp in employee_data
     ]
+
+    employees.sort(key=lambda e: 1 if e["Calisan_Tipi"] == "Öğrenci" else 0)
 
     ay_adlari = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
                  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
