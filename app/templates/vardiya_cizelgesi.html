@@ -517,7 +517,6 @@
             <table class="data-table" id="cizelge-table">
                 <thead>
                     <tr>
-                        <th style="width: 70px;">ID</th>
                         <th>ÇALIŞAN</th>
                         <th>ŞUBE</th>
                         <th>İŞLEM</th>
@@ -744,7 +743,6 @@
 
         tbody.innerHTML = items.map(r => `
             <tr>
-                <td style="color: #64748b; font-weight: 500;">#${r.id}</td>
                 <td>
                     <strong>${escapeHtml(r.calisan_adi)}</strong>
                     ${r.calisan_tipi === 'Öğrenci'
@@ -970,7 +968,7 @@
         const wb = XLSX.utils.book_new();
 
         const headers = [
-            'ID', 'ÇALIŞAN', 'ÇALIŞAN TİPİ', 'ŞUBE', 'İŞLEM', 'KAYNAK',
+            'ÇALIŞAN', 'ÇALIŞAN TİPİ', 'ŞUBE', 'İŞLEM', 'KAYNAK',
             'KAYIT ZAMANI', 'ENLEM', 'BOYLAM', 'GPS DOĞRULUĞU (m)', 'BÖLGE MESAFESİ (m)', 'CİHAZ', 'TEKRARLI UYARI'
         ];
 
@@ -984,7 +982,6 @@
 
         items.forEach(r => {
             sheetData.push([
-                r.id,
                 r.calisan_adi,
                 r.calisan_tipi || 'Normal',
                 r.sube_adi,
@@ -1033,7 +1030,6 @@
             <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; font-family: sans-serif; font-size: 12px;">
                 <thead style="background-color: #f1f5f9;">
                     <tr>
-                        <th>ID</th>
                         <th>Çalışan</th>
                         <th>Çalışan Tipi</th>
                         <th>Şube</th>
@@ -1046,7 +1042,6 @@
                 <tbody>
                     ${items.slice(0, 50).map(r => `
                         <tr>
-                            <td>#${r.id}</td>
                             <td>${escapeHtml(r.calisan_adi)}</td>
                             <td>${escapeHtml(r.calisan_tipi || 'Normal')}</td>
                             <td>${escapeHtml(r.sube_adi)}</td>
