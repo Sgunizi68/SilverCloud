@@ -588,8 +588,19 @@ def yemek_ceki():
     from datetime import date as _date
     _today = _date.today()
     current_donem = int(str(_today.year)[-2:] + str(_today.month).zfill(2))
+    prev_m = _today.month - 1
+    prev_y = _today.year
+    if prev_m == 0:
+        prev_m = 12
+        prev_y -= 1
+    prev_donem = int(str(prev_y)[-2:] + str(prev_m).zfill(2))
     
     donem = request.args.get('donem', current_donem, type=int)
+
+    has_gecmis_yetki = is_admin or auth_queries.has_permission(
+        db_session, user.Kullanici_ID, "Yemek Çeki Geçmiş Veri Güncelleme"
+    )
+    can_edit_period = is_admin or has_gecmis_yetki or (donem in (current_donem, prev_donem))
 
     # Fetch records
     raw_cekiler = invoicing_queries.get_yemek_cekileri(
@@ -651,6 +662,7 @@ def yemek_ceki():
         secili_sube_id=sube_id,
         secili_donem=donem,
         donem_listesi=donem_listesi,
+        can_edit_period=can_edit_period,
         all_kategoriler=[{'Kategori_ID': k.Kategori_ID, 'Kategori_Adi': k.Kategori_Adi} for k in kategoriler_raw if k.Ust_Kategori_ID == ust_kat_id]
     )
 

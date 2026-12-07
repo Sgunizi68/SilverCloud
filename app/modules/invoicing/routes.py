@@ -1923,6 +1923,51 @@ def get_yemek_ceki_image(ceki_id):
         return jsonify({"error": str(e)}), 500
 
 
+def _check_yemek_ceki_period_permission(db, target_date):
+    """
+    Check if the user has permission to create/update/delete Yemek_Ceki for target_date.
+    Admins and users with Permission #83 ('Yemek Çeki Geçmiş Veri Güncelleme') have full access.
+    Other users can only modify records in the current period or 1 period prior.
+    """
+    if not target_date:
+        return True
+
+    from flask import session
+    from app.modules.auth import queries as auth_queries
+
+    user_id = session.get('user_id')
+    if not user_id:
+        return True
+
+    user = auth_queries.get_kullanici_by_id(db, user_id)
+    if not user:
+        return False
+
+    is_admin = (user.Kullanici_Adi and user.Kullanici_Adi.lower() == 'admin')
+    if not is_admin:
+        roles = auth_queries.get_user_roles(db, user.Kullanici_ID)
+        is_admin = 'admin' in [r.lower() for r in roles]
+
+    if is_admin:
+        return True
+
+    if auth_queries.has_permission(db, user.Kullanici_ID, "Yemek Çeki Geçmiş Veri Güncelleme"):
+        return True
+
+    from datetime import date as _date
+    today = _date.today()
+    current_donem = int(f"{str(today.year)[-2:]}{today.month:02d}")
+    prev_m = today.month - 1
+    prev_y = today.year
+    if prev_m == 0:
+        prev_m = 12
+        prev_y -= 1
+    prev_donem = int(f"{str(prev_y)[-2:]}{prev_m:02d}")
+
+    target_donem = int(f"{str(target_date.year)[-2:]}{target_date.month:02d}")
+    return target_donem in (current_donem, prev_donem)
+
+
 @invoicing_bp.route("/yemek-cekileri", methods=["POST"])
 @auth_required
 def create_yemek_ceki():
@@ -1948,6 +1993,10 @@ def create_yemek_ceki():
                 imaj_adi = file.filename
 
         db = get_db_session()
+        if not _check_yemek_ceki_period_permission(db, data.get('Tarih')):
+            db.close()
+            return jsonify({"error": "Geçmiş dönemlerde yemek çeki girişi yapma yetkiniz bulunmamaktadır."}), 403
+
         new_ceki = queries.create_yemek_ceki(db, data, imaj, imaj_adi)
         db.close()
         
@@ -1961,6 +2010,14 @@ def delete_yemek_ceki(ceki_id):
     """Delete a meal ticket."""
     try:
         db = get_db_session()
+        ceki = queries.get_yemek_ceki_by_id(db, ceki_id)
+        if not ceki:
+            db.close()
+            return jsonify({"error": "Kayıt bulunamadı"}), 404
+        if not _check_yemek_ceki_period_permission(db, ceki.Tarih):
+            db.close()
+            return jsonify({"error": "Geçmiş dönemlerdeki yemek çeki kaydını silme yetkiniz bulunmamaktadır."}), 403
+
         deleted = queries.delete_yemek_ceki(db, ceki_id)
         db.close()
         if not deleted:
@@ -1975,6 +2032,10 @@ def update_yemek_ceki_api(ceki_id):
     """Update an existing meal ticket."""
     try:
         db = get_db_session()
+        ceki = queries.get_yemek_ceki_by_id(db, ceki_id)
+        if not ceki:
+            db.close()
+            return jsonify({"error": "Kayıt bulunamadı"}), 404
         
         data = {}
         if request.form.get('Kategori_ID'): data['Kategori_ID'] = request.form.get('Kategori_ID', type=int)
@@ -1984,6 +2045,12 @@ def update_yemek_ceki_api(ceki_id):
         if request.form.get('Odeme_Tarih'): data['Odeme_Tarih'] = datetime.strptime(request.form.get('Odeme_Tarih'), '%Y-%m-%d').date()
         if request.form.get('Ilk_Tarih'): data['Ilk_Tarih'] = datetime.strptime(request.form.get('Ilk_Tarih'), '%Y-%m-%d').date()
         if request.form.get('Son_Tarih'): data['Son_Tarih'] = datetime.strptime(request.form.get('Son_Tarih'), '%Y-%m-%d').date()
+
+        if not _check_yemek_ceki_period_permission(db, ceki.Tarih) or (
+            data.get('Tarih') and not _check_yemek_ceki_period_permission(db, data.get('Tarih'))
+        ):
+            db.close()
+            return jsonify({"error": "Geçmiş dönemlerdeki yemek çeki kaydını güncelleme yetkiniz bulunmamaktadır."}), 403
         
         imaj = None
         imaj_adi = None
