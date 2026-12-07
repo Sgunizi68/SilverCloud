@@ -1960,6 +1960,7 @@ def list_vardiya_cizelgesi():
                 "id": r.id,
                 "calisan_tc": r.calisan_id,
                 "calisan_adi": f"{r.calisan.Adi} {r.calisan.Soyadi}" if r.calisan else r.calisan_id,
+                "calisan_tipi": (getattr(r.calisan, "Calisan_Tipi", "Normal") or "Normal") if r.calisan else "Normal",
                 "sube_id": r.sube_id,
                 "sube_adi": r.sube.Sube_Adi if r.sube else "",
                 "islem_tipi": r.islem_tipi,
@@ -2018,6 +2019,7 @@ def get_vardiya_cizelgesi_export_data():
             items.append({
                 "id": r.id,
                 "calisan_adi": f"{r.calisan.Adi} {r.calisan.Soyadi}" if r.calisan else r.calisan_id,
+                "calisan_tipi": (getattr(r.calisan, "Calisan_Tipi", "Normal") or "Normal") if r.calisan else "Normal",
                 "sube_adi": r.sube.Sube_Adi if r.sube else "",
                 "islem_tipi": "Giriş" if r.islem_tipi == "GIRIS" else "Çıkış",
                 "kaynak": "Telefon" if r.kaynak == "TELEFON" else "Manuel",

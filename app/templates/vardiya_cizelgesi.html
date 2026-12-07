@@ -745,7 +745,12 @@
         tbody.innerHTML = items.map(r => `
             <tr>
                 <td style="color: #64748b; font-weight: 500;">#${r.id}</td>
-                <td><strong>${escapeHtml(r.calisan_adi)}</strong></td>
+                <td>
+                    <strong>${escapeHtml(r.calisan_adi)}</strong>
+                    ${r.calisan_tipi === 'Öğrenci'
+                        ? '<span class="badge-pill" style="background:#e0e7ff; color:#4338ca; margin-left:6px; font-size:10px;"><i class="fas fa-user-graduate"></i> Öğrenci</span>'
+                        : '<span class="badge-pill" style="background:#f1f5f9; color:#475569; margin-left:6px; font-size:10px;">Normal</span>'}
+                </td>
                 <td>${escapeHtml(r.sube_adi)}</td>
                 <td>
                     <span class="badge-pill ${r.islem_tipi === 'GIRIS' ? 'badge-giris' : 'badge-cikis'}">
@@ -965,7 +970,7 @@
         const wb = XLSX.utils.book_new();
 
         const headers = [
-            'ID', 'ÇALIŞAN', 'ŞUBE', 'İŞLEM', 'KAYNAK',
+            'ID', 'ÇALIŞAN', 'ÇALIŞAN TİPİ', 'ŞUBE', 'İŞLEM', 'KAYNAK',
             'KAYIT ZAMANI', 'ENLEM', 'BOYLAM', 'GPS DOĞRULUĞU (m)', 'BÖLGE MESAFESİ (m)', 'CİHAZ', 'TEKRARLI UYARI'
         ];
 
@@ -981,6 +986,7 @@
             sheetData.push([
                 r.id,
                 r.calisan_adi,
+                r.calisan_tipi || 'Normal',
                 r.sube_adi,
                 r.islem_tipi,
                 r.kaynak,
@@ -1029,6 +1035,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Çalışan</th>
+                        <th>Çalışan Tipi</th>
                         <th>Şube</th>
                         <th>İşlem</th>
                         <th>Kaynak</th>
@@ -1041,6 +1048,7 @@
                         <tr>
                             <td>#${r.id}</td>
                             <td>${escapeHtml(r.calisan_adi)}</td>
+                            <td>${escapeHtml(r.calisan_tipi || 'Normal')}</td>
                             <td>${escapeHtml(r.sube_adi)}</td>
                             <td>${r.islem_tipi}</td>
                             <td>${r.kaynak}</td>
