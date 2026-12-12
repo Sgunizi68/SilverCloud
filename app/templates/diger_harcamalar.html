@@ -1203,7 +1203,17 @@
             katOpts += '<option value="' + item.Kategori_ID + '" selected>' + kategorilerMap[item.Kategori_ID] + ' (Mevcut)</option>';
         }
 
+        const harcamaTutar = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(item.Tutar || 0) + ' ₺';
+
         const modalHtml = `
+            <div style="margin-bottom: 12px; padding: 10px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div style="font-size: 12px; color: #1e3a8a;">
+                    <strong>Seçilen Harcama:</strong> ${item.Alici_Adi || '-'} ${item.Belge_Numarasi ? `(${item.Belge_Numarasi})` : ''}
+                </div>
+                <div style="font-size: 13px; font-weight: 800; color: #15803d; background: #dcfce7; padding: 4px 10px; border-radius: 6px;">
+                    Tutar: ${harcamaTutar}
+                </div>
+            </div>
             <div style="margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                 <div class="form-group" style="margin:0; flex: 1; min-width: 200px;">
                     <label style="font-size: 11px;">Arama (Alıcı/Belge No)</label>
