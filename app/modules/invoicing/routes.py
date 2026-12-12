@@ -63,13 +63,13 @@ def list_efaturalar():
         )
         
         from app.models.models import DigerHarcama
-        efatura_ids = [e.Fatura_ID for e in efaturalar]
-        matched_fatura_ids = set()
-        if efatura_ids:
-            matched_rows = db.query(DigerHarcama.Fatura_ID).filter(
-                DigerHarcama.Fatura_ID.in_(efatura_ids)
+        fatura_nos = [e.Fatura_Numarasi for e in efaturalar if e.Fatura_Numarasi]
+        matched_fatura_nos = set()
+        if fatura_nos:
+            matched_rows = db.query(DigerHarcama.Belge_Numarasi).filter(
+                DigerHarcama.Belge_Numarasi.in_(fatura_nos)
             ).all()
-            matched_fatura_ids = {r[0] for r in matched_rows if r[0] is not None}
+            matched_fatura_nos = {r[0] for r in matched_rows if r[0]}
 
         db.close()
         
@@ -89,7 +89,7 @@ def list_efaturalar():
                 "Giden_Fatura": e.Giden_Fatura,
                 "Kayit_Tarihi": e.Kayit_Tarihi.isoformat() if e.Kayit_Tarihi else None,
                 "Aciklama": e.Aciklama,
-                "is_matched": e.Fatura_ID in matched_fatura_ids,
+                "is_matched": e.Fatura_Numarasi in matched_fatura_nos,
             }
             for e in efaturalar
         ]
