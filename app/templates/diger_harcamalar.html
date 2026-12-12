@@ -1184,12 +1184,14 @@
     let currentHarcamaId = null;
     let currentSubeId = null;
     let currentHarcamaKategoriId = null;
+    let currentHarcamaTutar = 0;
     let allEfaturas = [];
 
     async function openMatchModal(item) {
         currentHarcamaId = item.Harcama_ID;
         currentSubeId = item.Sube_ID;
         currentHarcamaKategoriId = item.Kategori_ID || null;
+        currentHarcamaTutar = parseFloat(item.Tutar) || 0;
 
         const donemOpts = DONEM_LISTESI.map(d => `<option value="${d}">${d}</option>`).join('');
         let katOpts = '<option value="">Seçiniz...</option>';
@@ -1330,17 +1332,29 @@
             return;
         }
 
-        tbody.innerHTML = filtered.map(f => `
-            <tr>
+        let autoCheckedDone = false;
+        tbody.innerHTML = filtered.map(f => {
+            const isMatched = !!f.is_matched;
+            const amountMatches = !isMatched && !autoCheckedDone && Math.abs((parseFloat(f.Tutar) || 0) - currentHarcamaTutar) < 0.01;
+            if (amountMatches) autoCheckedDone = true;
+
+            const rowStyle = isMatched ? 'background-color: #f1f5f9; color: #94a3b8; opacity: 0.65;' : '';
+            const badge = isMatched ? ' <span style="font-size:10px; background:#e2e8f0; color:#64748b; padding:1px 5px; border-radius:4px; margin-left:4px;">Eşleşmiş</span>' : '';
+
+            return `
+            <tr style="${rowStyle}">
                 <td class="text-center">
-                    <input type="checkbox" class="match-check" data-id="${f.Fatura_ID}" onclick="limitOneCheck(this)">
+                    <input type="checkbox" class="match-check" data-id="${f.Fatura_ID}"
+                        ${isMatched ? 'disabled' : ''} ${amountMatches ? 'checked' : ''}
+                        onclick="limitOneCheck(this)">
                 </td>
-                <td>${f.Fatura_Numarasi}</td>
+                <td>${f.Fatura_Numarasi}${badge}</td>
                 <td>${f.Alici_Unvani}</td>
                 <td class="text-right">₺${f.Tutar.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</td>
                 <td>${f.Fatura_Tarihi}</td>
             </tr>
-        `).join('');
+            `;
+        }).join('');
     }
 
     function limitOneCheck(el) {

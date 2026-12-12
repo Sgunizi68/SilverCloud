@@ -61,6 +61,16 @@ def list_efaturalar():
             db, skip, limit, sube_id, kategori_id, status, donem, giden_fatura, search,
             can_view_gizli=can_view_gizli
         )
+        
+        from app.models.models import DigerHarcama
+        efatura_ids = [e.Fatura_ID for e in efaturalar]
+        matched_fatura_ids = set()
+        if efatura_ids:
+            matched_rows = db.query(DigerHarcama.Fatura_ID).filter(
+                DigerHarcama.Fatura_ID.in_(efatura_ids)
+            ).all()
+            matched_fatura_ids = {r[0] for r in matched_rows if r[0] is not None}
+
         db.close()
         
         result = [
@@ -79,6 +89,7 @@ def list_efaturalar():
                 "Giden_Fatura": e.Giden_Fatura,
                 "Kayit_Tarihi": e.Kayit_Tarihi.isoformat() if e.Kayit_Tarihi else None,
                 "Aciklama": e.Aciklama,
+                "is_matched": e.Fatura_ID in matched_fatura_ids,
             }
             for e in efaturalar
         ]
