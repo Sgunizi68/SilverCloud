@@ -581,7 +581,7 @@
 
                 if (!hasError) {
                     document.getElementById('countAdded').innerText = `${totalAdded} Adet`;
-                    doentById('countSkipped').innerText = `${totalSkipped} Adet`;
+                    document.getElementById('countSkipped').innerText = `${totalSkipped} Adet`;
                     document.getElementById('resultBanner').style.display = 'block';
                     showToast(`Yükleme tamamlandı. Eklenen: ${totalAdded}, Atlanan: ${totalSkipped}`);
                 }
