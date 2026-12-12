@@ -1757,7 +1757,10 @@ def submit_vardiya_islem():
     istemci_zamani = None
     if istemci_zamani_raw:
         try:
+            from datetime import timezone, timedelta
             istemci_zamani = datetime.fromisoformat(istemci_zamani_raw.replace("Z", "+00:00"))
+            if istemci_zamani.tzinfo is not None:
+                istemci_zamani = istemci_zamani.astimezone(timezone(timedelta(hours=3))).replace(tzinfo=None)
         except Exception:
             istemci_zamani = None
 
@@ -1841,7 +1844,7 @@ def submit_vardiya_islem():
                 enlem=enlem_val, boylam=boylam_val, konum_dogrulugu_m=accuracy_val,
                 cihaz_id=cihaz_id, kullanici_araci=user_agent, ip_adresi=client_ip
             )
-            return jsonify({"success": False, "message": "GPS doğruluğu yetersiz. Açık alanda tekrar deneyin."}), 400
+            return jsonify({"success": False, "message": f"GPS doğruluğu yetersiz ({int(round(accuracy_val))} m). Açık alanda tekrar deneyin."}), 400
 
         if not sube or sube.merkez_enlem is None or sube.merkez_boylam is None:
             queries.log_vardiya_red_deneme(

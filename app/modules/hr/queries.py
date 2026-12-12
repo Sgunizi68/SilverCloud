@@ -1148,7 +1148,8 @@ def create_mobil_vardiya_kayit(
     mukerrer_uyari: bool = False
 ) -> VardiyaKayit:
     """Create a mobile shift check-in/out record from phone."""
-    server_time = datetime.now()
+    from datetime import timezone, timedelta
+    server_time = datetime.now(timezone(timedelta(hours=3))).replace(tzinfo=None)
     kayit = VardiyaKayit(
         calisan_id=calisan_tc,
         sube_id=sube_id,
