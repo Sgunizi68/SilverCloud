@@ -1128,16 +1128,51 @@ def vardiya_mobil():
     Public mobile shift check-in/out page.
     No login required. Works with QR token param: /Vardiya?kod=...
     """
-    import os
     token = request.args.get("kod", "").strip()
-    ios_app_url = os.getenv("MOBILE_APP_IOS_URL", "").strip()
-    android_app_url = os.getenv("MOBILE_APP_ANDROID_URL", "").strip()
     return render_template(
         "vardiya_mobil.html",
         token=token,
-        ios_app_url=ios_app_url,
-        android_app_url=android_app_url,
+        ios_app_url="/Vardiya/IOS",
+        android_app_url="/Vardiya/Android",
     )
+
+
+@web_hr_bp.route("/Vardiya/IOS", methods=["GET"])
+def vardiya_mobil_ios():
+    """Serve iOS Mobil Roster package (.ipa) or redirect to configured App Store / TestFlight URL."""
+    import os
+    from flask import send_file, current_app
+    ipa_path = os.path.join(current_app.root_path, "..", "mobile_roster", "releases", "SilverCloudMobilRoster.ipa")
+    if os.path.isfile(ipa_path):
+        return send_file(ipa_path, as_attachment=True, download_name="SilverCloudMobilRoster.ipa")
+    ext_url = os.getenv("MOBILE_APP_IOS_URL", "").strip()
+    if ext_url:
+        return redirect(ext_url)
+    return (
+        "<html><body style='font-family:sans-serif;padding:24px;text-align:center;'>"
+        "<h2>SilverCloud Mobil Roster (iOS)</h2>"
+        "<p>iOS kurulum paketi (<code>mobile_roster/releases/SilverCloudMobilRoster.ipa</code>) henüz sunucuya yüklenmemiştir.</p>"
+        "<a href='/Vardiya'>Geri Dön</a></body></html>"
+    ), 200
+
+
+@web_hr_bp.route("/Vardiya/Android", methods=["GET"])
+def vardiya_mobil_android():
+    """Serve Android Mobil Roster package (.apk) or redirect to configured Play Store URL."""
+    import os
+    from flask import send_file, current_app
+    apk_path = os.path.join(current_app.root_path, "..", "mobile_roster", "releases", "SilverCloudMobilRoster.apk")
+    if os.path.isfile(apk_path):
+        return send_file(apk_path, as_attachment=True, download_name="SilverCloudMobilRoster.apk")
+    ext_url = os.getenv("MOBILE_APP_ANDROID_URL", "").strip()
+    if ext_url:
+        return redirect(ext_url)
+    return (
+        "<html><body style='font-family:sans-serif;padding:24px;text-align:center;'>"
+        "<h2>SilverCloud Mobil Roster (Android)</h2>"
+        "<p>Android kurulum paketi (<code>mobile_roster/releases/SilverCloudMobilRoster.apk</code>) henüz sunucuya yüklenmemiştir.</p>"
+        "<a href='/Vardiya'>Geri Dön</a></body></html>"
+    ), 200
 
 
 @web_hr_bp.route("/barkod", methods=["GET"])
