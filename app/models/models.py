@@ -911,7 +911,7 @@ class VardiyaKayit(db.Model):
     barkod_id = Column(BigInteger, ForeignKey("barkod.id"), nullable=True)
 
     islem_tipi = Column(Enum("GIRIS", "CIKIS", name="islem_tipi_enum"), nullable=False)
-    kaynak = Column(Enum("TELEFON", "MANUEL", name="kaynak_enum"), nullable=False, default="TELEFON")
+    kaynak = Column(Enum("TELEFON", "MANUEL", "AUTO", name="kaynak_enum"), nullable=False, default="TELEFON")
 
     kayit_zamani = Column(DateTime, nullable=False)
     istemci_zamani = Column(DateTime, nullable=True)

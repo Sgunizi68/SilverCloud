@@ -1128,8 +1128,16 @@ def vardiya_mobil():
     Public mobile shift check-in/out page.
     No login required. Works with QR token param: /Vardiya?kod=...
     """
+    import os
     token = request.args.get("kod", "").strip()
-    return render_template("vardiya_mobil.html", token=token)
+    ios_app_url = os.getenv("MOBILE_APP_IOS_URL", "").strip()
+    android_app_url = os.getenv("MOBILE_APP_ANDROID_URL", "").strip()
+    return render_template(
+        "vardiya_mobil.html",
+        token=token,
+        ios_app_url=ios_app_url,
+        android_app_url=android_app_url,
+    )
 
 
 @web_hr_bp.route("/barkod", methods=["GET"])

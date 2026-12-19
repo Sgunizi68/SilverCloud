@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>SilverCloud Mobil Roster</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Vardiya giriş ve çıkışlarınızı şube konumuna göre doğrulamak için konum izni gereklidir.</string>
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>Otomatik vardiya giriş/çıkış takibi için arka plan konum izni gereklidir.</string>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>location</string>
+        <string>fetch</string>
+    </array>
+</dict>
+</plist>

@@ -1923,6 +1923,401 @@ def submit_vardiya_islem():
         db.close()
 
 
+# --- 2b. Native Mobile App (iOS / Android) Auto-Attendance Endpoints ---
+
+import threading
+_AUTO_LOCK = threading.Lock()
+_OUTSIDE_TRACKER = {}       # {tc_no: {"date": date, "count": int, "first_outside_time": datetime}}
+_PROCESSED_REQUEST_IDS = {} # {request_id: dict_response}
+
+
+def _now_tr():
+    """Return current Turkey time (UTC+3) as naive datetime."""
+    from datetime import timezone, timedelta
+    return datetime.now(timezone(timedelta(hours=3))).replace(tzinfo=None)
+
+
+def _get_today_latest_valid_kayit(db, tc_no: str, target_date):
+    """Get the latest non-deleted VardiyaKayit for tc_no on target_date."""
+    from app.models.models import VardiyaKayit
+    start_dt = datetime.combine(target_date, datetime.min.time())
+    end_dt = datetime.combine(target_date, datetime.max.time())
+    return (
+        db.query(VardiyaKayit)
+        .filter(
+            VardiyaKayit.calisan_id == tc_no,
+            VardiyaKayit.silindi == False,
+            VardiyaKayit.kayit_zamani >= start_dt,
+            VardiyaKayit.kayit_zamani <= end_dt,
+        )
+        .order_by(VardiyaKayit.kayit_zamani.desc(), VardiyaKayit.id.desc())
+        .first()
+    )
+
+
+@hr_bp.route("/mobil-app/verify-employee", methods=["POST"])
+def mobil_app_verify_employee():
+    """Verify employee by TC_No and bind device (Calisan.Cihaz_Kaydi) atomically."""
+    data = request.get_json() or {}
+    tc_no = (data.get("tc_no") or "").strip()
+    cihaz_id = (data.get("cihaz_id") or "").strip()
+
+    if not tc_no or len(tc_no) != 11 or not tc_no.isdigit():
+        return jsonify({"success": False, "message": "Geçerli bir 11 haneli T.C. kimlik numarası giriniz."}), 400
+    if not cihaz_id:
+        return jsonify({"success": False, "message": "Cihaz tanımlayıcısı (cihaz_id) zorunludur."}), 400
+
+    db = get_db_session()
+    try:
+        from app.models.models import Calisan, Sube
+        calisan = db.query(Calisan).filter(Calisan.TC_No == tc_no).first()
+        if not calisan or not calisan.Aktif_Pasif:
+            return jsonify({"success": False, "message": "Girilen T.C. kimlik numarası aktif çalışanlar arasında bulunamadı."}), 404
+
+        # Check if device is already bound to another active employee
+        other_emp = db.query(Calisan).filter(
+            Calisan.Cihaz_Kaydi == cihaz_id,
+            Calisan.TC_No != tc_no,
+            Calisan.Aktif_Pasif == True
+        ).first()
+        if other_emp:
+            return jsonify({
+                "success": False,
+                "message": "Bu cihaz başka bir aktif çalışana kayıtlıdır. Lütfen çalışan değiştirme işlemini kullanın."
+            }), 409
+
+        # Bind or verify device ownership
+        if calisan.Cihaz_Kaydi and calisan.Cihaz_Kaydi != cihaz_id:
+            return jsonify({
+                "success": False,
+                "message": "Bu çalışan başka bir cihaza kayıtlıdır. Yöneticinizden cihaz kaydını silmesini isteyin."
+            }), 403
+
+        if not calisan.Cihaz_Kaydi:
+            calisan.Cihaz_Kaydi = cihaz_id[:50]
+            db.commit()
+
+        sube = db.query(Sube).filter(Sube.Sube_ID == calisan.Sube_ID).first()
+        latest = _get_today_latest_valid_kayit(db, tc_no, _now_tr().date())
+
+        return jsonify({
+            "success": True,
+            "employee": {
+                "tc_no": calisan.TC_No,
+                "adi": calisan.Adi,
+                "soyadi": calisan.Soyadi,
+                "aktif": bool(calisan.Aktif_Pasif),
+                "sube_id": calisan.Sube_ID,
+                "sube_adi": sube.Sube_Adi if sube else "",
+            },
+            "geofence": {
+                "merkez_enlem": float(sube.merkez_enlem) if sube and sube.merkez_enlem is not None else None,
+                "merkez_boylam": float(sube.merkez_boylam) if sube and sube.merkez_boylam is not None else None,
+                "yaricap_m": int(sube.yaricap_m or 100) if sube else 100,
+            },
+            "last_action": {
+                "islem_tipi": latest.islem_tipi if latest else None,
+                "kayit_zamani": latest.kayit_zamani.isoformat() if latest else None,
+                "kaynak": latest.kaynak if latest else None,
+            }
+        }), 200
+    except Exception as e:
+        db.rollback()
+        return jsonify({"success": False, "message": f"Sunucu hatası: {str(e)}"}), 500
+    finally:
+        db.close()
+
+
+@hr_bp.route("/mobil-app/employee-status", methods=["GET"])
+def mobil_app_employee_status():
+    """Retrieve current employee, device, geofence, and latest attendance status."""
+    tc_no = (request.args.get("tc_no") or "").strip()
+    cihaz_id = (request.args.get("cihaz_id") or "").strip()
+    if not tc_no or not cihaz_id:
+        return jsonify({"success": False, "message": "tc_no ve cihaz_id gereklidir."}), 400
+
+    db = get_db_session()
+    try:
+        from app.models.models import Calisan, Sube
+        calisan = db.query(Calisan).filter(Calisan.TC_No == tc_no).first()
+        if not calisan or not calisan.Aktif_Pasif:
+            return jsonify({"success": False, "message": "Aktif çalışan bulunamadı."}), 404
+        if calisan.Cihaz_Kaydi != cihaz_id:
+            return jsonify({"success": False, "message": "Cihaz doğrulaması başarısız."}), 403
+
+        sube = db.query(Sube).filter(Sube.Sube_ID == calisan.Sube_ID).first()
+        today = _now_tr().date()
+        latest = _get_today_latest_valid_kayit(db, tc_no, today)
+        tracker = _OUTSIDE_TRACKER.get(tc_no)
+        outside_count = tracker["count"] if tracker and tracker["date"] == today else 0
+
+        return jsonify({
+            "success": True,
+            "employee": {
+                "tc_no": calisan.TC_No,
+                "adi": calisan.Adi,
+                "soyadi": calisan.Soyadi,
+                "sube_id": calisan.Sube_ID,
+                "sube_adi": sube.Sube_Adi if sube else "",
+            },
+            "geofence": {
+                "merkez_enlem": float(sube.merkez_enlem) if sube and sube.merkez_enlem is not None else None,
+                "merkez_boylam": float(sube.merkez_boylam) if sube and sube.merkez_boylam is not None else None,
+                "yaricap_m": int(sube.yaricap_m or 100) if sube else 100,
+            },
+            "last_action": {
+                "islem_tipi": latest.islem_tipi if latest else None,
+                "kayit_zamani": latest.kayit_zamani.isoformat() if latest else None,
+                "kaynak": latest.kaynak if latest else None,
+            },
+            "outside_counter": outside_count,
+        }), 200
+    finally:
+        db.close()
+
+
+@hr_bp.route("/mobil-app/reassign-employee", methods=["POST"])
+def mobil_app_reassign_employee():
+    """Atomically reassign a device from its previous employee to a new active employee."""
+    data = request.get_json() or {}
+    new_tc = (data.get("new_tc_no") or "").strip()
+    cihaz_id = (data.get("cihaz_id") or "").strip()
+
+    if not new_tc or len(new_tc) != 11 or not new_tc.isdigit():
+        return jsonify({"success": False, "message": "Geçerli bir 11 haneli T.C. kimlik numarası giriniz."}), 400
+    if not cihaz_id:
+        return jsonify({"success": False, "message": "Cihaz tanımlayıcısı zorunludur."}), 400
+
+    db = get_db_session()
+    try:
+        from app.models.models import Calisan, Sube
+        new_emp = db.query(Calisan).filter(Calisan.TC_No == new_tc).first()
+        if not new_emp or not new_emp.Aktif_Pasif:
+            return jsonify({"success": False, "message": "Yeni çalışan aktif çalışanlar arasında bulunamadı."}), 404
+
+        if new_emp.Cihaz_Kaydi and new_emp.Cihaz_Kaydi != cihaz_id:
+            return jsonify({
+                "success": False,
+                "message": "Yeni çalışan başka bir cihaza kayıtlıdır. Önce mevcut cihaz kaydını sildirin."
+            }), 409
+
+        # Clear device from any previous employee holding this cihaz_id
+        prev_emps = db.query(Calisan).filter(Calisan.Cihaz_Kaydi == cihaz_id, Calisan.TC_No != new_tc).all()
+        for prev in prev_emps:
+            prev.Cihaz_Kaydi = None
+
+        new_emp.Cihaz_Kaydi = cihaz_id[:50]
+        db.commit()
+
+        # Reset outside tracker for both
+        with _AUTO_LOCK:
+            _OUTSIDE_TRACKER.pop(new_tc, None)
+
+        sube = db.query(Sube).filter(Sube.Sube_ID == new_emp.Sube_ID).first()
+        return jsonify({
+            "success": True,
+            "message": "Çalışan değişikliği başarıyla tamamlandı.",
+            "employee": {
+                "tc_no": new_emp.TC_No,
+                "adi": new_emp.Adi,
+                "soyadi": new_emp.Soyadi,
+                "sube_id": new_emp.Sube_ID,
+                "sube_adi": sube.Sube_Adi if sube else "",
+            }
+        }), 200
+    except Exception as e:
+        db.rollback()
+        return jsonify({"success": False, "message": f"Sunucu hatası: {str(e)}"}), 500
+    finally:
+        db.close()
+
+
+@hr_bp.route("/mobil-app/location-check", methods=["POST"])
+def mobil_app_location_check():
+    """
+    Process periodic/background location observation for automatic GIRIS / CIKIS.
+    - Inside geofence: creates AUTO GIRIS if no record today or latest valid action is CIKIS.
+    - Outside geofence: if latest valid action is GIRIS, increments consecutive outside counter;
+      on 3rd consecutive outside check, creates AUTO CIKIS using first outside observation timestamp.
+    - Technical failures (accuracy > 200m, missing/stale location) do not affect outside counter.
+    """
+    data = request.get_json() or {}
+    tc_no = (data.get("tc_no") or "").strip()
+    cihaz_id = (data.get("cihaz_id") or "").strip()
+    request_id = (data.get("request_id") or "").strip()
+    enlem = data.get("enlem")
+    boylam = data.get("boylam")
+    konum_dogrulugu_m = data.get("konum_dogrulugu_m")
+    istemci_zamani_raw = data.get("istemci_zamani")
+    platform = (data.get("platform") or "")[:64]
+
+    if request_id and request_id in _PROCESSED_REQUEST_IDS:
+        return jsonify(_PROCESSED_REQUEST_IDS[request_id]), 200
+
+    if not tc_no or not cihaz_id:
+        return jsonify({"success": False, "message": "tc_no ve cihaz_id zorunludur."}), 400
+
+    if enlem is None or boylam is None:
+        return jsonify({"success": False, "message": "Konum bilgisi eksik."}), 400
+
+    try:
+        enlem_val = float(enlem)
+        boylam_val = float(boylam)
+        accuracy_val = float(konum_dogrulugu_m) if konum_dogrulugu_m is not None else 999.0
+    except (ValueError, TypeError):
+        return jsonify({"success": False, "message": "Geçersiz konum verisi."}), 400
+
+    if accuracy_val > 200.0:
+        return jsonify({
+            "success": False,
+            "message": f"GPS doğruluğu yetersiz ({int(round(accuracy_val))} m). Kontrol yapılmadı."
+        }), 400
+
+    now_tr = _now_tr()
+    istemci_zamani = None
+    if istemci_zamani_raw:
+        try:
+            from datetime import timezone, timedelta
+            istemci_zamani = datetime.fromisoformat(str(istemci_zamani_raw).replace("Z", "+00:00"))
+            if istemci_zamani.tzinfo is not None:
+                istemci_zamani = istemci_zamani.astimezone(timezone(timedelta(hours=3))).replace(tzinfo=None)
+            # Stale location check (> 10 minutes old)
+            if abs((now_tr - istemci_zamani).total_seconds()) > 600:
+                return jsonify({"success": False, "message": "Konum verisi güncel değil (eski gözlem)."}), 400
+        except Exception:
+            istemci_zamani = None
+
+    db = get_db_session()
+    try:
+        from app.models.models import Calisan, Sube, VardiyaKayit
+        from decimal import Decimal
+
+        calisan = db.query(Calisan).filter(Calisan.TC_No == tc_no).first()
+        if not calisan or not calisan.Aktif_Pasif:
+            return jsonify({"success": False, "message": "Aktif çalışan bulunamadı."}), 404
+        if calisan.Cihaz_Kaydi != cihaz_id:
+            return jsonify({"success": False, "message": "Cihaz yetkisiz."}), 403
+
+        sube = db.query(Sube).filter(Sube.Sube_ID == calisan.Sube_ID).first()
+        if not sube or sube.merkez_enlem is None or sube.merkez_boylam is None:
+            return jsonify({"success": False, "message": "Şube konum bilgisi tanımlı değil."}), 400
+
+        distance_m = queries.calculate_haversine_distance(
+            enlem_val, boylam_val, float(sube.merkez_enlem), float(sube.merkez_boylam)
+        )
+        radius_m = float(sube.yaricap_m or 100)
+        is_inside = distance_m <= radius_m
+        today = now_tr.date()
+
+        with _AUTO_LOCK:
+            latest = _get_today_latest_valid_kayit(db, tc_no, today)
+            latest_type = latest.islem_tipi if latest else None
+
+            action_taken = None
+            created_record_id = None
+            effective_time = None
+            outside_count = 0
+
+            if is_inside:
+                # Reset outside counter when inside geofence
+                _OUTSIDE_TRACKER.pop(tc_no, None)
+
+                # Automatic GIRIS if no record today OR latest valid action is CIKIS
+                if latest_type is None or latest_type == "CIKIS":
+                    kayit = VardiyaKayit(
+                        calisan_id=tc_no,
+                        sube_id=calisan.Sube_ID,
+                        barkod_id=None,
+                        islem_tipi="GIRIS",
+                        kaynak="AUTO",
+                        kayit_zamani=now_tr,
+                        istemci_zamani=istemci_zamani,
+                        enlem=Decimal(str(round(enlem_val, 6))),
+                        boylam=Decimal(str(round(boylam_val, 6))),
+                        konum_dogrulugu_m=Decimal(str(round(accuracy_val, 1))),
+                        bolge_mesafesi_m=Decimal(str(round(distance_m, 1))),
+                        cihaz_id=cihaz_id,
+                        kullanici_araci=request.headers.get("User-Agent", "")[:255],
+                        platform=platform,
+                        ekran="MOBILE_APP",
+                        ip_adresi=request.remote_addr,
+                        mukerrer_uyari=False,
+                        silindi=False,
+                        olusturma_zamani=now_tr,
+                    )
+                    db.add(kayit)
+                    db.commit()
+                    db.refresh(kayit)
+                    action_taken = "GIRIS"
+                    created_record_id = kayit.id
+                    effective_time = now_tr.strftime("%H:%M")
+            else:
+                # Outside geofence
+                if latest_type == "GIRIS":
+                    tracker = _OUTSIDE_TRACKER.get(tc_no)
+                    if not tracker or tracker["date"] != today:
+                        tracker = {"date": today, "count": 1, "first_outside_time": now_tr}
+                    else:
+                        tracker["count"] += 1
+
+                    if tracker["count"] >= 3:
+                        first_out_dt = tracker["first_outside_time"]
+                        kayit = VardiyaKayit(
+                            calisan_id=tc_no,
+                            sube_id=calisan.Sube_ID,
+                            barkod_id=None,
+                            islem_tipi="CIKIS",
+                            kaynak="AUTO",
+                            kayit_zamani=first_out_dt,
+                            istemci_zamani=istemci_zamani,
+                            enlem=Decimal(str(round(enlem_val, 6))),
+                            boylam=Decimal(str(round(boylam_val, 6))),
+                            konum_dogrulugu_m=Decimal(str(round(accuracy_val, 1))),
+                            bolge_mesafesi_m=Decimal(str(round(distance_m, 1))),
+                            cihaz_id=cihaz_id,
+                            kullanici_araci=request.headers.get("User-Agent", "")[:255],
+                            platform=platform,
+                            ekran="MOBILE_APP",
+                            ip_adresi=request.remote_addr,
+                            mukerrer_uyari=False,
+                            silindi=False,
+                            olusturma_zamani=now_tr,
+                        )
+                        db.add(kayit)
+                        db.commit()
+                        db.refresh(kayit)
+                        _OUTSIDE_TRACKER.pop(tc_no, None)
+                        action_taken = "CIKIS"
+                        created_record_id = kayit.id
+                        effective_time = first_out_dt.strftime("%H:%M")
+                        outside_count = 0
+                    else:
+                        _OUTSIDE_TRACKER[tc_no] = tracker
+                        outside_count = tracker["count"]
+
+        resp_payload = {
+            "success": True,
+            "is_inside": is_inside,
+            "distance_m": round(distance_m, 1),
+            "radius_m": radius_m,
+            "action_taken": action_taken,
+            "kayit_id": created_record_id,
+            "effective_time": effective_time,
+            "outside_counter": outside_count,
+        }
+        if request_id:
+            if len(_PROCESSED_REQUEST_IDS) > 5000:
+                _PROCESSED_REQUEST_IDS.clear()
+            _PROCESSED_REQUEST_IDS[request_id] = resp_payload
+
+        return jsonify(resp_payload), 200
+    except Exception as e:
+        db.rollback()
+        return jsonify({"success": False, "message": f"Sunucu hatası: {str(e)}"}), 500
+    finally:
+        db.close()
+
+
 # --- 3. Vardiya Çizelgesi Endpoints (Protected with #76 and #77) ---
 
 @hr_bp.route("/vardiya-cizelgesi", methods=["GET"])

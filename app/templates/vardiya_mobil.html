@@ -481,6 +481,38 @@
             </div>
         </div>
 
+        <!-- Mobile App Installation Links -->
+        <div class="card" style="margin-top: 12px; text-align: center; padding: 16px;">
+            <div style="font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 10px;">
+                <i class="fas fa-mobile-alt" style="color: #6366f1; margin-right: 4px;"></i> Mobil Roster Uygulamasını İndir
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                {% if ios_app_url %}
+                <a href="{{ ios_app_url }}" target="_blank" rel="noopener noreferrer"
+                   style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; background: #0f172a; color: #ffffff; text-decoration: none; font-size: 0.82rem; font-weight: 600;">
+                    <i class="fab fa-apple"></i> iOS Uygulamasını İndir
+                </a>
+                {% else %}
+                <button type="button" disabled title="iOS dağıtım adresi henüz tanımlanmadı (MOBILE_APP_IOS_URL)"
+                   style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; background: #e2e8f0; color: #64748b; border: none; font-size: 0.82rem; font-weight: 600; cursor: not-allowed;">
+                    <i class="fab fa-apple"></i> iOS Uygulamasını İndir
+                </button>
+                {% endif %}
+
+                {% if android_app_url %}
+                <a href="{{ android_app_url }}" target="_blank" rel="noopener noreferrer"
+                   style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; background: #16a34a; color: #ffffff; text-decoration: none; font-size: 0.82rem; font-weight: 600;">
+                    <i class="fab fa-android"></i> Android Uygulamasını İndir
+                </a>
+                {% else %}
+                <button type="button" disabled title="Android dağıtım adresi henüz tanımlanmadı (MOBILE_APP_ANDROID_URL)"
+                   style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; background: #e2e8f0; color: #64748b; border: none; font-size: 0.82rem; font-weight: 600; cursor: not-allowed;">
+                    <i class="fab fa-android"></i> Android Uygulamasını İndir
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
         <div class="footer-note">
             &copy; 2026 SilverCloud &bull; Güvenli Mobil Giriş/Çıkış
         </div>
