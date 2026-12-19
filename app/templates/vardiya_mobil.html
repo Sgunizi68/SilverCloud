@@ -493,8 +493,8 @@
                     <i class="fab fa-apple"></i> iOS Uygulamasını İndir
                 </a>
                 {% else %}
-                <button type="button" disabled title="iOS dağıtım adresi henüz tanımlanmadı (MOBILE_APP_IOS_URL)"
-                   style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; background: #e2e8f0; color: #64748b; border: none; font-size: 0.82rem; font-weight: 600; cursor: not-allowed;">
+                <button type="button" onclick="alert('iOS uygulaması dağıtım adresi (MOBILE_APP_IOS_URL) henüz tanımlanmamıştır.')"
+                   style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; background: #0f172a; color: #ffffff; border: none; font-size: 0.82rem; font-weight: 600; cursor: pointer;">
                     <i class="fab fa-apple"></i> iOS Uygulamasını İndir
                 </button>
                 {% endif %}
@@ -505,8 +505,8 @@
                     <i class="fab fa-android"></i> Android Uygulamasını İndir
                 </a>
                 {% else %}
-                <button type="button" disabled title="Android dağıtım adresi henüz tanımlanmadı (MOBILE_APP_ANDROID_URL)"
-                   style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; background: #e2e8f0; color: #64748b; border: none; font-size: 0.82rem; font-weight: 600; cursor: not-allowed;">
+                <button type="button" onclick="alert('Android uygulaması dağıtım adresi (MOBILE_APP_ANDROID_URL) henüz tanımlanmamıştır.')"
+                   style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; background: #16a34a; color: #ffffff; border: none; font-size: 0.82rem; font-weight: 600; cursor: pointer;">
                     <i class="fab fa-android"></i> Android Uygulamasını İndir
                 </button>
                 {% endif %}
