@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://silvercloud.example.com/api/v1',
+    defaultValue: 'https://gumusbulut.gen.tr/api/v1',
   );
 
   Future<Map<String, dynamic>> verifyEmployee({
