@@ -419,7 +419,7 @@
                     <td style="color: #64748b;">{{ calisan.Sigorta_Giris or '-' }}</td>
                     <td style="color: #64748b;">{{ calisan.Sigorta_Cikis if calisan.Sigorta_Cikis != '2099-01-01' else
                         '-' }}</td>
-                    <td style="color: #475569; font-weight: 500;" id="cihaz-val-{{ calisan.TC_No }}">{{ calisan.Cihaz_Kaydi or '-' }}</td>
+                    <td style="color: #475569; font-weight: 500; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="cihaz-val-{{ calisan.TC_No }}" title="{{ calisan.Cihaz_Kaydi or '' }}">{{ calisan.Cihaz_Kaydi or '-' }}</td>
                     <td style="text-align: center;">
                         {% if calisan.Calisan_Tipi == 'Öğrenci' %}
                         <span class="status-badge" style="background: #e0e7ff; color: #4338ca;">Öğrenci</span>
