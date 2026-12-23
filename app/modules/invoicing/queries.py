@@ -1213,9 +1213,7 @@ def get_diger_harcama_by_id(db: Session, harcama_id: int, can_view_gizli: bool =
 
 def create_diger_harcama(
     db: Session,
-    data: dict,
-    imaj: Optional[bytes] = None,
-    imaj_adi: Optional[str] = None
+    data: dict
 ) -> DigerHarcama:
     """Create a new Diger Harcama record."""
     new_harcama = DigerHarcama(
@@ -1228,9 +1226,7 @@ def create_diger_harcama(
         Harcama_Tipi=data.get('Harcama_Tipi'),
         Gunluk_Harcama=data.get('Gunluk_Harcama', False),
         Sube_ID=data.get('Sube_ID'),
-        Açıklama=data.get('Açıklama'),
-        Imaj=imaj,
-        Imaj_Adi=imaj_adi
+        Açıklama=data.get('Açıklama')
     )
     db.add(new_harcama)
     db.commit()
@@ -1240,10 +1236,7 @@ def create_diger_harcama(
 def update_diger_harcama(
     db: Session,
     harcama_id: int,
-    data: dict,
-    imaj: Optional[bytes] = None,
-    imaj_adi: Optional[str] = None,
-    clear_image: bool = False
+    data: dict
 ) -> Optional[DigerHarcama]:
     """Update a Diger Harcama record."""
     harcama = get_diger_harcama_by_id(db, harcama_id, can_view_gizli=True)
@@ -1253,13 +1246,6 @@ def update_diger_harcama(
     for key, value in data.items():
         if hasattr(harcama, key) and value is not None:
             setattr(harcama, key, value)
-            
-    if clear_image:
-        harcama.Imaj = None
-        harcama.Imaj_Adi = None
-    elif imaj is not None:
-        harcama.Imaj = imaj
-        harcama.Imaj_Adi = imaj_adi
         
     db.commit()
     db.refresh(harcama)

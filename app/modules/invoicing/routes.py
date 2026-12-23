@@ -1239,12 +1239,7 @@ def list_diger_harcamalar():
                 "Sube_ID": h.Sube_ID,
                 "Aciklama": h.Açıklama,
                 "Kayit_Tarihi": h.Kayit_Tarihi.isoformat() if h.Kayit_Tarihi else None,
-                "Imaj_Adi": h.Imaj_Adi,
-                "has_imaj": bool(h.Imaj)
             }
-            # Optional: if you need to send image data back for viewing on row click
-            if h.Imaj:
-                item["Imaj_Base64"] = base64.b64encode(h.Imaj).decode('utf-8')
             result.append(item)
             
         return jsonify(result), 200
@@ -1286,8 +1281,6 @@ def get_diger_harcama(harcama_id):
             "Sube_ID": h.Sube_ID,
             "Aciklama": h.Açıklama,
             "Kayit_Tarihi": h.Kayit_Tarihi.isoformat() if h.Kayit_Tarihi else None,
-            "Imaj_Adi": h.Imaj_Adi,
-            "has_imaj": bool(h.Imaj)
         }
         if h.Imaj:
             result["Imaj_Base64"] = base64.b64encode(h.Imaj).decode('utf-8')
@@ -1420,18 +1413,8 @@ def create_diger_harcama():
             "Açıklama": form_data.get("Aciklama")
         }
         
-        # Handle file upload
-        imaj = None
-        imaj_adi = form_data.get("Imaj_Adi")
-        if "image" in request.files:
-            file = request.files["image"]
-            if file and file.filename:
-                imaj = file.read()
-                if not imaj_adi:
-                    imaj_adi = file.filename
-                    
         db = get_db_session()
-        new_harcama = queries.create_diger_harcama(db, data, imaj, imaj_adi)
+        new_harcama = queries.create_diger_harcama(db, data)
         db.close()
         
         return jsonify({"message": "Diger Harcama created", "Harcama_ID": new_harcama.Harcama_ID}), 201
@@ -1472,21 +1455,8 @@ def update_diger_harcama(harcama_id):
         if "Aciklama" in form_data:
             data["Açıklama"] = form_data.get("Aciklama")
 
-        imaj = None
-        imaj_adi = form_data.get("Imaj_Adi")
-        clear_image = False
-        
-        if "image" in request.files:
-            file = request.files["image"]
-            if file and file.filename:
-                imaj = file.read()
-                if not imaj_adi:
-                    imaj_adi = file.filename
-        elif imaj_adi == "":
-            clear_image = True
-            
         db = get_db_session()
-        updated = queries.update_diger_harcama(db, harcama_id, data, imaj, imaj_adi, clear_image)
+        updated = queries.update_diger_harcama(db, harcama_id, data)
         db.close()
         
         if not updated:

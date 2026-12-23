@@ -875,14 +875,9 @@
                     </div>
                 </div>
                 <div class="row" style="align-items: center; margin-top: 10px;">
-                    <div class="col-6 form-group" style="flex-direction: row; align-items: center; gap: 8px;">
+                    <div class="col-12 form-group" style="flex-direction: row; align-items: center; gap: 8px;">
                         <input type="checkbox" id="formGunlukHarcama" style="width: 16px; height: 16px;" ${item && item.Gunluk_Harcama ? 'checked' : ''}>
                         <label for="formGunlukHarcama" style="margin: 0;">Günlük Harcama</label>
-                    </div>
-                    <div class="col-6 form-group">
-                        <label>Fiş / Fatura Görseli (İsteğe Bağlı)</label>
-                        <input type="file" style="font-size: 12px;" id="formImaj" accept="image/*,.pdf">
-                        ${item && item.has_imaj && item.Imaj_Adi ? `<div id="currentImajContainer" style="margin-top: 5px; font-size: 11px; color: #64748b;">Mevcut: ${item.Imaj_Adi} <button type="button" onclick="clearImage()" style="background:none; border:none; color:#ef4444; cursor:pointer;" title="Kaldır"><i class="fas fa-times"></i></button></div>` : ''}
                     </div>
                 </div>
                 <div class="modal-footer" style="margin-top: 25px;">
@@ -943,13 +938,6 @@
         formData.append('Donem', document.getElementById('formDonem').value);
         formData.append('Aciklama', document.getElementById('formAciklama').value);
         formData.append('Gunluk_Harcama', document.getElementById('formGunlukHarcama').checked);
-
-        const fileInput = document.getElementById('formImaj');
-        if (fileInput.files.length > 0) {
-            formData.append('image', fileInput.files[0]);
-        } else if (fileInput.dataset && fileInput.dataset.clearImage === 'true') {
-            formData.append('Imaj_Adi', '');
-        }
 
         const url = id ? '/api/v1/diger-harcamalar/' + id : '/api/v1/diger-harcamalar';
         const method = id ? 'PUT' : 'POST';

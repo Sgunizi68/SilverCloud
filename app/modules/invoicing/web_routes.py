@@ -461,8 +461,6 @@ def diger_harcamalar():
             'Gunluk_Harcama': bool(h.Gunluk_Harcama),
             'Sube_ID': h.Sube_ID,
             'Aciklama': h.Açıklama or '',
-            'Imaj_Adi': h.Imaj_Adi or '',
-            'has_imaj': bool(h.Imaj),
         }
         harcamalar_list.append(item)
     
