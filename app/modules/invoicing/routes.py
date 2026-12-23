@@ -1965,20 +1965,12 @@ def create_yemek_ceki():
             'Son_Tarih': datetime.strptime(request.form.get('Son_Tarih'), '%Y-%m-%d').date() if request.form.get('Son_Tarih') else None,
         }
         
-        imaj = None
-        imaj_adi = None
-        if 'image' in request.files:
-            file = request.files['image']
-            if file and file.filename:
-                imaj = file.read()
-                imaj_adi = file.filename
-
         db = get_db_session()
         if not _check_yemek_ceki_period_permission(db, data.get('Tarih')):
             db.close()
             return jsonify({"error": "Geçmiş dönemlerde yemek çeki girişi yapma yetkiniz bulunmamaktadır."}), 403
 
-        new_ceki = queries.create_yemek_ceki(db, data, imaj, imaj_adi)
+        new_ceki = queries.create_yemek_ceki(db, data)
         db.close()
         
         return jsonify({"message": "Kayıt oluşturuldu", "id": new_ceki.ID}), 201
@@ -2033,17 +2025,7 @@ def update_yemek_ceki_api(ceki_id):
             db.close()
             return jsonify({"error": "Geçmiş dönemlerdeki yemek çeki kaydını güncelleme yetkiniz bulunmamaktadır."}), 403
         
-        imaj = None
-        imaj_adi = None
-        clear_imaj = request.form.get('clear_imaj', 'false').lower() == 'true'
-        
-        if 'image' in request.files and not clear_imaj:
-            file = request.files['image']
-            if file and file.filename:
-                imaj = file.read()
-                imaj_adi = file.filename
-
-        updated_ceki = queries.update_yemek_ceki(db, ceki_id, data, imaj, imaj_adi, clear_imaj)
+        updated_ceki = queries.update_yemek_ceki(db, ceki_id, data)
         db.close()
         
         if not updated_ceki:

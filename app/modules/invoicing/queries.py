@@ -1400,9 +1400,7 @@ def get_yemek_ceki_by_id(db: Session, ceki_id: int) -> Optional[YemekCeki]:
 
 def create_yemek_ceki(
     db: Session,
-    data: dict,
-    imaj: Optional[bytes] = None,
-    imaj_adi: Optional[str] = None
+    data: dict
 ) -> YemekCeki:
     """Create a new meal ticket."""
     new_ceki = YemekCeki(
@@ -1412,9 +1410,7 @@ def create_yemek_ceki(
         Odeme_Tarih=data.get('Odeme_Tarih'),
         Ilk_Tarih=data.get('Ilk_Tarih'),
         Son_Tarih=data.get('Son_Tarih'),
-        Sube_ID=data.get('Sube_ID'),
-        Imaj=imaj,
-        Imaj_Adi=imaj_adi
+        Sube_ID=data.get('Sube_ID')
     )
     db.add(new_ceki)
     db.commit()
@@ -1433,10 +1429,7 @@ def delete_yemek_ceki(db: Session, ceki_id: int) -> bool:
 def update_yemek_ceki(
     db: Session,
     ceki_id: int,
-    data: dict,
-    imaj: Optional[bytes] = None,
-    imaj_adi: Optional[str] = None,
-    clear_imaj: bool = False
+    data: dict
 ) -> Optional[YemekCeki]:
     """Update a meal ticket."""
     ceki = get_yemek_ceki_by_id(db, ceki_id)
@@ -1450,13 +1443,6 @@ def update_yemek_ceki(
     if 'Ilk_Tarih' in data: ceki.Ilk_Tarih = data['Ilk_Tarih']
     if 'Son_Tarih' in data: ceki.Son_Tarih = data['Son_Tarih']
     if 'Sube_ID' in data: ceki.Sube_ID = data['Sube_ID']
-    
-    if clear_imaj:
-        ceki.Imaj = None
-        ceki.Imaj_Adi = None
-    elif imaj is not None:
-        ceki.Imaj = imaj
-        ceki.Imaj_Adi = imaj_adi
         
     db.commit()
     db.refresh(ceki)
